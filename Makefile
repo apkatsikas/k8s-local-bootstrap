@@ -6,7 +6,8 @@ create-cluster:
 init: create-cluster
 	helmfile -l tier=platform sync
 
-# Run npm install via Docker to update package-lock.json without needing Node installed locally.
+# Updates package-lock.json without needing Node installed locally.
+# Run manually when adding or updating npm dependencies.
 install-node-modules:
 	docker run --rm \
 		-v $(PWD)/src:/app \
@@ -30,7 +31,9 @@ logs:
 status:
 	kubectl get pods,svc,gateway,httproute -n api
 
-all: init install-node-modules build deploy
+all:
+	$(MAKE) -j2 init build
+	$(MAKE) deploy
 
 delete-cluster:
 	kind delete cluster --name $(CLUSTER_NAME)
