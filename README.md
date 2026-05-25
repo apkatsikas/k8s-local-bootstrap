@@ -35,11 +35,9 @@ make all
 ```
 
 This runs the full setup in order:
-1. Creates the KIND cluster
-2. Installs Envoy Gateway (includes Gateway API CRDs) and cert-manager
-3. Installs npm dependencies (via Docker)
-4. Builds the Docker image
-5. Loads the image into KIND and deploys both Helm charts
+1. Creates the KIND cluster and installs Envoy Gateway and cert-manager (in parallel with step 2)
+2. Builds the Docker image (in parallel with step 1)
+3. Loads the image into KIND and deploys both Helm charts
 
 Once complete, visit `https://api.localhost` in your browser. Accept the
 self-signed certificate warning and you'll see the app.
