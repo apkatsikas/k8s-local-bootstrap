@@ -25,6 +25,15 @@ deploy:
 	kubectl rollout restart deployment/api -n api
 	kubectl rollout status deployment/api -n api --timeout=60s
 
+lint:
+	prettier --check "**/*.yaml"
+	yamllint .
+	helm lint charts/infra
+	helm lint charts/api
+
+fmt:
+	prettier --write "**/*.yaml"
+
 logs:
 	kubectl logs -n api -l app=api -f
 
