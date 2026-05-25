@@ -25,6 +25,8 @@ when you move to a cloud cluster.
 | [kubectl](https://kubernetes.io/docs/tasks/tools/) | Talks to the cluster |
 | [helm](https://helm.sh/docs/intro/install/) | Deploys the charts |
 | [helmfile](https://helmfile.readthedocs.io/en/latest/#installation) | Orchestrates Helm releases |
+| [yamllint](https://yamllint.readthedocs.io/en/stable/quickstart.html) | Lints YAML files |
+| [prettier](https://prettier.io/docs/en/install) | Formats YAML files (`npm install -g prettier prettier-plugin-yaml`) |
 
 ---
 
@@ -61,6 +63,8 @@ Other useful targets:
 ```bash
 make logs     # tail logs from the api pod
 make status   # show pods, services, gateway, and routes in the api namespace
+make fmt      # auto-format YAML files with prettier
+make lint     # check YAML formatting (prettier), lint (yamllint), and charts (helm lint)
 ```
 
 ---

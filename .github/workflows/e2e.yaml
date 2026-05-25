@@ -21,8 +21,9 @@ jobs:
 
       - name: Install helmfile
         run: |
-          curl -sSL https://github.com/helmfile/helmfile/releases/download/v1.5.2/helmfile_1.5.2_linux_amd64.tar.gz \
-            | tar -xz helmfile
+          url="https://github.com/helmfile/helmfile/releases/download"
+          curl -sSL "$url/v1.5.2/helmfile_1.5.2_linux_amd64.tar.gz" |
+            tar -xz helmfile
           sudo mv helmfile /usr/local/bin/
 
       - name: Install kubectl
