@@ -1,0 +1,38 @@
+releases:
+  - name: eg
+    namespace: envoy-gateway-system
+    createNamespace: true
+    chart: oci://docker.io/envoyproxy/gateway-helm
+    version: v1.8.0
+    labels:
+      tier: platform
+    wait: true
+
+  - name: cert-manager
+    namespace: cert-manager
+    createNamespace: true
+    chart: oci://quay.io/jetstack/charts/cert-manager
+    version: v1.20.2
+    labels:
+      tier: platform
+    set:
+      - name: crds.enabled
+        value: "true"
+    wait: true
+
+  - name: infra
+    chart: ./charts/infra
+    labels:
+      tier: app
+    needs:
+      - envoy-gateway-system/eg
+      - cert-manager/cert-manager
+    wait: true
+
+  - name: api
+    chart: ./charts/api
+    labels:
+      tier: app
+    needs:
+      - infra
+    wait: true

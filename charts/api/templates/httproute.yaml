@@ -5,11 +5,9 @@ metadata:
   namespace: {{ .Values.namespace }}
 spec:
   parentRefs:
-  - name: gateway
-    namespace: default
-# sectionName restricts this route to the https listener only.
-# Without it, the route binds to all listeners and wins over the http->https redirect on port 80.
-    sectionName: https
+  - kind: ListenerSet
+    name: api
+    namespace: {{ .Values.namespace }}
   hostnames:
   - {{ .Values.hostname }}
   rules:

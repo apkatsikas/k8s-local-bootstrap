@@ -6,6 +6,7 @@ Out of the box you get a Node.js app running at `https://api.localhost` with:
 - **TLS** — self-signed cert managed by cert-manager, HTTP → HTTPS redirect
 - **Gateway API** — modern Kubernetes ingress via Envoy Gateway (CNCF project)
 - **Helm** — all resources managed as two charts (`infra` and `api`)
+- **Helmfile** — declarative release definitions replace imperative helm commands
 - **KIND** — a real Kubernetes cluster running locally inside Docker
 - **No local Node.js required** — npm install runs in Docker
 
@@ -23,6 +24,7 @@ when you move to a cloud cluster.
 | [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) | Local Kubernetes cluster |
 | [kubectl](https://kubernetes.io/docs/tasks/tools/) | Talks to the cluster |
 | [helm](https://helm.sh/docs/intro/install/) | Deploys the charts |
+| [helmfile](https://helmfile.readthedocs.io/en/latest/#installation) | Orchestrates Helm releases |
 
 ---
 
@@ -142,8 +144,8 @@ from the cloud. There's no cloud here, so we bypass it.
 
 Two namespaces keep the networking layer and application layer separate:
 
-- `default` — the Gateway lives here
-- `api` — your app (Deployment, Service, Certificate) lives here
+- `envoy-gateway-system` — Envoy Gateway, the Gateway, and the HTTP→HTTPS redirect live here
+- `api` — your app (Deployment, Service, ListenerSet, Certificate) lives here
 
 This mirrors how real clusters are often organized, where platform
 infrastructure is managed separately from individual applications.
@@ -169,28 +171,32 @@ inside the cluster. Routes target the Service, not individual pods.
 ### Gateway API
 
 The **Gateway API** is the modern Kubernetes standard for ingress, replacing
-the older `Ingress` resource. It splits responsibilities across three resources:
+the older `Ingress` resource. Responsibilities are split across the infra and
+api charts:
 
 **GatewayClass** (`charts/infra/templates/gatewayclass.yaml`) — declares
 which controller implements gateways. Here it's Envoy Gateway. It also
 references the `EnvoyProxy` resource for the KIND-specific overrides.
 
-**Gateway** (`charts/api/templates/gateway.yaml`) — the gateway instance.
-Declares two listeners: port 80 (HTTP) and port 443 (HTTPS with TLS
-termination using the `api-tls` secret). TLS is terminated here — your app
-receives plain HTTP and never handles TLS itself.
+**Gateway** (`charts/infra/templates/gateway.yaml`) — the shared gateway
+instance. Declares a single generic HTTP listener on port 80. HTTPS listeners
+are defined per-app via ListenerSet. `allowedListeners: from: All` permits
+ListenerSets from any namespace to attach.
+
+**HTTPRoute (redirect)** (`charts/infra/templates/http-redirect-httproute.yaml`)
+— attaches to the Gateway's HTTP listener and returns a 301 redirect to HTTPS
+for all traffic. Lives in infra because it applies to every app using this
+gateway, not just one.
+
+**ListenerSet** (`charts/api/templates/listenerset.yaml`) — defines the HTTPS
+listener for this app: hostname, port 443, and the TLS certificate to use. TLS
+is terminated here — your app receives plain HTTP and never handles TLS itself.
+Each app owns its own ListenerSet, keeping hostname and cert configuration at
+the app level.
 
 **HTTPRoute** (`charts/api/templates/httproute.yaml`) — routing rules for
-HTTPS traffic. Matches `api.localhost` and forwards to the `api` Service.
-Uses `sectionName: https` to attach only to the HTTPS listener, so it doesn't
-conflict with the redirect route on port 80.
-
-**HTTPRoute (redirect)** (`charts/api/templates/https-redirect-httproute.yaml`)
-— attaches to the HTTP listener only and returns a 301 redirect to HTTPS.
-
-**ReferenceGrant** (`charts/api/templates/referencegrant.yaml`) — the Gateway
-is in `default` but reads the TLS secret from `api`. Kubernetes blocks
-cross-namespace references by default; this resource explicitly permits it.
+HTTPS traffic. Attaches to the ListenerSet (not the Gateway directly), matches
+`api.localhost`, and forwards to the `api` Service.
 
 ---
 
@@ -218,13 +224,14 @@ namespace. cert-manager handles the rest.
 ```
 .
 ├── charts/
-│   ├── api/            # Application chart: Deployment, Service, Gateway, TLS, Routes
-│   └── infra/          # Platform chart: GatewayClass, EnvoyProxy
+│   ├── api/            # Application chart: Deployment, Service, ListenerSet, TLS, Routes
+│   └── infra/          # Platform chart: GatewayClass, Gateway, EnvoyProxy, HTTP redirect
 ├── kind-cluster/
 │   └── kind.yaml       # KIND cluster config (port mappings)
 ├── src/                # Node.js application source
 │   ├── server.js
 │   └── package.json
+├── helmfile.yaml   # Declarative release definitions (eg, cert-manager, infra, api)
 ├── Dockerfile
 └── Makefile
 ```
@@ -246,8 +253,7 @@ namespace. cert-manager handles the rest.
 
 4. **Rename the namespace** in `charts/api/values.yaml` to match your app.
 
-Everything else — the gateway, TLS, redirect, cross-namespace grant — works
-without changes.
+Everything else — the gateway, TLS, redirect — works without changes.
 
 ---
 
