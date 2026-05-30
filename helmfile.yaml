@@ -15,12 +15,20 @@ releases:
     version: v1.20.2
     labels:
       tier: platform
+    values:
+      - config:
+          enableGatewayAPI: true
+          enableGatewayAPIListenerSet: true
+          featureGates:
+            ListenerSets: true
     set:
       - name: crds.enabled
         value: "true"
     wait: true
 
   - name: infra
+    namespace: infra
+    createNamespace: true
     chart: ./charts/infra
     labels:
       tier: app
@@ -30,9 +38,11 @@ releases:
     wait: true
 
   - name: api
+    namespace: api
+    createNamespace: true
     chart: ./charts/api
     labels:
       tier: app
     needs:
-      - infra
+      - infra/infra
     wait: true
